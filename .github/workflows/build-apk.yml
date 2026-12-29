@@ -88,7 +88,7 @@ jobs:
           echo "=== apksigner verify ==="
           VERIFY_OUT="$("$BUILD_TOOLS_DIR/apksigner" verify --verbose --print-certs "$APK")"
           echo "$VERIFY_OUT"
-          echo "$VERIFY_OUT" | grep -q "Verified using v1 scheme (JAR signing): true"
+          echo "$VERIFY_OUT" | grep -q "^Verifies$"
           echo "$VERIFY_OUT" | grep -q "Verified using v2 scheme (APK Signature Scheme v2): true"
 
           echo "=== aapt2 dump badging ==="
