@@ -206,12 +206,30 @@ def render_icon(size: int, opaque: bool = True) -> bytes:
 
 def main() -> None:
     targets = [
-        ("icon-192.png", 192, True),
-        ("icon-512.png", 512, True),
-        ("apple-touch-icon.png", 180, True),
+        (os.path.join(ICONS_DIR, "icon-192.png"), 192, True),
+        (os.path.join(ICONS_DIR, "icon-512.png"), 512, True),
+        (os.path.join(ICONS_DIR, "apple-touch-icon.png"), 180, True),
     ]
-    for filename, size, opaque in targets:
-        path = os.path.join(ICONS_DIR, filename)
+
+    # Android launcher icons (mipmap-*)
+    res_dir = os.path.join(ROOT, "android", "app", "src", "main", "res")
+    android_densities = [
+        ("mipmap-mdpi", 48),
+        ("mipmap-hdpi", 72),
+        ("mipmap-xhdpi", 96),
+        ("mipmap-xxhdpi", 144),
+        ("mipmap-xxxhdpi", 192),
+    ]
+    for folder, size in android_densities:
+        targets.append((os.path.join(res_dir, folder, "ic_launcher.png"), size, True))
+        targets.append((os.path.join(res_dir, folder, "ic_launcher_round.png"), size, False))
+
+    # Amazon Appstore icons
+    store_dir = os.path.join(ROOT, "store-assets")
+    targets.append((os.path.join(store_dir, "amazon-icon-512.png"), 512, True))
+    targets.append((os.path.join(store_dir, "amazon-icon-114.png"), 114, True))
+
+    for path, size, opaque in targets:
         data = render_icon(size, opaque=opaque)
         write_png(path, size, size, data)
         print(f"Generated {path} ({size}x{size}, {os.path.getsize(path)} bytes)")

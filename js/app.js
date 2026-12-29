@@ -105,6 +105,17 @@
   }
 
   function initServiceWorker() {
+    // When running bundled inside the offline Android/Fire Tablet APK, all assets
+    // are served locally via WebViewAssetLoader without a Service Worker.
+    if (window.location.hostname === 'appassets.androidplatform.net') {
+      offlineBadge.classList.add('ready');
+      offlineLabel.textContent = 'Offline Ready ✓';
+      // Hide external web banners inside the offline APK (no internet / no external links).
+      document.querySelectorAll('.featured-banner').forEach((el) => {
+        el.style.display = 'none';
+      });
+      return;
+    }
     if (!('serviceWorker' in navigator)) {
       offlineLabel.textContent = 'Web Mode';
       return;
@@ -148,6 +159,15 @@
     },
     { once: true, passive: true }
   );
+
+  // Allow the Android/Fire Tablet Back button to return from a game to the hub
+  window.PocketArcadeHandleBack = function () {
+    if (activeGame) {
+      returnToHub();
+      return 'handled';
+    }
+    return 'hub';
+  };
 
   renderCards();
   refreshSoundButtons();

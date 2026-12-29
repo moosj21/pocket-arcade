@@ -1,0 +1,71 @@
+plugins {
+    id 'com.android.application'
+}
+
+android {
+    namespace 'io.github.moosj21.pocketarcade'
+    compileSdk 34
+
+    defaultConfig {
+        applicationId "io.github.moosj21.pocketarcade"
+        minSdk 26
+        targetSdk 34
+        versionCode 1
+        versionName "1.0.0"
+    }
+
+    signingConfigs {
+        release {
+            def keystorePath = System.getenv("RELEASE_KEYSTORE_PATH")
+            if (keystorePath) {
+                storeFile file(keystorePath)
+                storePassword System.getenv("RELEASE_KEYSTORE_PASSWORD")
+                keyAlias System.getenv("RELEASE_KEY_ALIAS")
+                keyPassword System.getenv("RELEASE_KEY_PASSWORD")
+                enableV1Signing = true
+                enableV2Signing = true
+            }
+        }
+    }
+
+    buildTypes {
+        release {
+            minifyEnabled false
+            shrinkResources false
+            if (System.getenv("RELEASE_KEYSTORE_PATH")) {
+                signingConfig signingConfigs.release
+            }
+        }
+    }
+
+    compileOptions {
+        sourceCompatibility JavaVersion.VERSION_17
+        targetCompatibility JavaVersion.VERSION_17
+    }
+}
+
+dependencies {
+    implementation 'androidx.appcompat:appcompat:1.7.0'
+    implementation 'androidx.webkit:webkit:1.11.0'
+}
+
+def wwwAssetsDir = layout.projectDirectory.dir("src/main/assets/www")
+def webRootDir = layout.projectDirectory.dir("../..")
+
+tasks.register("cleanWebAssets", Delete) {
+    delete wwwAssetsDir
+}
+
+tasks.register("syncWebAssets", Copy) {
+    dependsOn "cleanWebAssets"
+    into wwwAssetsDir
+    from(webRootDir) {
+        include "index.html"
+        include "styles.css"
+        include "manifest.json"
+        include "js/**"
+        include "icons/**"
+    }
+}
+
+preBuild.dependsOn("syncWebAssets")

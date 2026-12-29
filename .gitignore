@@ -1,0 +1,13 @@
+# Android / Gradle build outputs
+android/.gradle/
+android/build/
+android/app/build/
+android/app/src/main/assets/www/
+android/keystore/
+android/local.properties
+
+# Downloaded APK artifacts
+dist/
+
+# macOS
+.DS_Store
