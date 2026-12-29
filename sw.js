@@ -1,4 +1,4 @@
-const CACHE_NAME = 'pocket-arcade-v4';
+const CACHE_NAME = 'pocket-arcade-v5';
 
 const PRECACHE_ASSETS = [
   './',

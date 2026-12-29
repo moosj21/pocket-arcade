@@ -908,6 +908,10 @@
         jumpBufferTimer: 0,
         starPowerTimer: 0,
         hurtTimer: 0,
+        powerState: 'small', // 'small' | 'big' | 'fire'
+        qBlockCount: 0,
+        fireCooldown: 0,
+        checkpoint: null, // { col, row, reached }
         selectedTool: T_GRASS,
         painting: false,
         paintPointerId: null,
@@ -921,10 +925,28 @@
       let grid = cloneGrid(levels[0].grid);
       let editorGrid = makeStarterCustomGrid();
       const critters = [];
+      const powerups = [];
+      const fireballs = [];
       const particles = [];
       const bumpMap = {};
       const springBounceMap = {};
       const popups = [];
+
+      function playerH() {
+        return state.powerState === 'small' ? PLAYER_H : 1.22;
+      }
+
+      function setPowerState(next) {
+        const prevH = playerH();
+        state.powerState = next;
+        const nextH = playerH();
+        if (nextH !== prevH) {
+          player.y -= (nextH - prevH);
+        }
+        if (blastBtn) {
+          blastBtn.classList.toggle('hidden', state.powerState !== 'fire' || state.mode !== 'playing');
+        }
+      }
 
       const player = {
         x: 2,
@@ -1031,6 +1053,7 @@
           <div class="hud-pill hud-blue" id="sh-level">Lv 1</div>
           <div class="hud-pill hud-gold" id="sh-coins">🪙 0</div>
           <div class="hud-pill hud-pink" id="sh-hearts">❤️❤️❤️</div>
+          <div class="hud-pill hud-green hidden" id="sh-power">🍄 BIG</div>
         </div>
         <div class="hud-pills">
           <button type="button" class="hud-action-btn" id="sh-build-btn">🛠️ Build!</button>
@@ -1046,7 +1069,10 @@
           <button type="button" class="touch-pad-btn" id="sh-left" aria-label="Move Left">◀<span>LEFT</span></button>
           <button type="button" class="touch-pad-btn" id="sh-right" aria-label="Move Right">▶<span>RIGHT</span></button>
         </div>
-        <button type="button" class="touch-pad-btn accent-green" id="sh-jump" aria-label="Jump">▲<span>JUMP</span></button>
+        <div class="touch-dpad">
+          <button type="button" class="touch-pad-btn accent hidden" id="sh-blast" aria-label="Blast Fireball">🔥<span>BLAST</span></button>
+          <button type="button" class="touch-pad-btn accent-green" id="sh-jump" aria-label="Jump">▲<span>JUMP</span></button>
+        </div>
       `;
       stage.appendChild(touchBar);
 
@@ -1076,10 +1102,12 @@
       const levelEl = hud.querySelector('#sh-level');
       const coinsEl = hud.querySelector('#sh-coins');
       const heartsEl = hud.querySelector('#sh-hearts');
+      const powerEl = hud.querySelector('#sh-power');
       const buildBtn = hud.querySelector('#sh-build-btn');
       const menuBtn = hud.querySelector('#sh-menu-btn');
       const leftBtn = touchBar.querySelector('#sh-left');
       const rightBtn = touchBar.querySelector('#sh-right');
+      const blastBtn = touchBar.querySelector('#sh-blast');
       const jumpBtn = touchBar.querySelector('#sh-jump');
       const panSlider = editorBar.querySelector('#sh-pan-slider');
       const panLeftBtn = editorBar.querySelector('#sh-pan-left');
@@ -1116,6 +1144,8 @@
           levelEl.textContent = `🛠️ Builder (Slot ${state.customSlotIdx + 1} · ${getCols(editorGrid)}c)`;
           coinsEl.classList.add('hidden');
           heartsEl.classList.add('hidden');
+          powerEl.classList.add('hidden');
+          blastBtn.classList.add('hidden');
           buildBtn.textContent = '▶ Play!';
         } else {
           levelEl.textContent = state.isCustomPlay
@@ -1125,6 +1155,19 @@
           coinsEl.classList.remove('hidden');
           heartsEl.textContent = state.hearts > 0 ? '❤️'.repeat(state.hearts) : '🤍';
           heartsEl.classList.remove('hidden');
+          if (state.starPowerTimer > 0) {
+            powerEl.textContent = '⭐ STAR';
+            powerEl.className = 'hud-pill hud-gold';
+          } else if (state.powerState === 'fire') {
+            powerEl.textContent = '🔥 FIRE';
+            powerEl.className = 'hud-pill hud-warm';
+          } else if (state.powerState === 'big') {
+            powerEl.textContent = '🍄 BIG';
+            powerEl.className = 'hud-pill hud-green';
+          } else {
+            powerEl.className = 'hud-pill hud-green hidden';
+          }
+          blastBtn.classList.toggle('hidden', state.powerState !== 'fire' || state.mode !== 'playing');
           buildBtn.textContent = '🛠️ Build!';
         }
       }
@@ -1178,11 +1221,36 @@
         state.hurtTimer = 0;
         state.coyoteTimer = 0;
         state.jumpBufferTimer = 0;
+        state.powerState = 'small';
+        state.qBlockCount = 0;
+        state.fireCooldown = 0;
+        state.checkpoint = null;
         critters.length = 0;
+        powerups.length = 0;
+        fireballs.length = 0;
         particles.length = 0;
         popups.length = 0;
         Object.keys(bumpMap).forEach((k) => delete bumpMap[k]);
         Object.keys(springBounceMap).forEach((k) => delete springBounceMap[k]);
+
+        // Place automatic mid-level Checkpoint Flag on built-in wide levels
+        if (!isCustom && cols >= 45) {
+          const mid = Math.floor(cols * 0.48);
+          for (let offset = 0; offset <= 10 && !state.checkpoint; offset += 1) {
+            const cands = offset === 0 ? [mid] : [mid + offset, mid - offset];
+            for (let k = 0; k < cands.length; k += 1) {
+              const c = cands[k];
+              if (c < 6 || c >= cols - 8) continue;
+              for (let r = ROWS - 2; r >= 2; r -= 1) {
+                if (isSolidTile(grid[r][c]) && grid[r - 1][c] === T_EMPTY && grid[r - 2][c] === T_EMPTY) {
+                  state.checkpoint = { col: c, row: r - 1, reached: false };
+                  break;
+                }
+              }
+              if (state.checkpoint) break;
+            }
+          }
+        }
 
         // Extract critters from grid into animated entities
         for (let r = 0; r < ROWS; r += 1) {
@@ -1221,14 +1289,41 @@
         updateHud();
       }
 
-      function respawnAtStart() {
+      function respawnAtStart(useCheckpoint) {
+        if (useCheckpoint && state.checkpoint && state.checkpoint.reached) {
+          player.x = state.checkpoint.col + 0.16;
+          player.y = state.checkpoint.row - playerH() + 0.95;
+          player.vx = 0;
+          player.vy = -4;
+          state.hurtTimer = 2.0;
+          const visibleCols = state.width / state.tileSize;
+          state.camX = clamp(player.x - visibleCols * 0.35, 0, Math.max(0, getCols(grid) - visibleCols));
+          showToast('Back to Checkpoint! 🚩');
+          return;
+        }
         const sp = findSafeSpawn(grid);
         player.x = sp.x;
-        player.y = sp.y;
+        player.y = sp.y - (playerH() - PLAYER_H);
         player.vx = 0;
         player.vy = 0;
-        state.hurtTimer = 1.4;
+        state.hurtTimer = 1.8;
         state.camX = 0;
+      }
+
+      function shootFireball() {
+        if (state.mode !== 'playing' || state.powerState !== 'fire' || state.fireCooldown > 0) return;
+        if (fireballs.length >= 4) return;
+        state.fireCooldown = 0.28;
+        const h = playerH();
+        fireballs.push({
+          x: player.x + (player.facing > 0 ? PLAYER_W + 0.05 : -0.25),
+          y: player.y + h * 0.42,
+          vx: player.facing * 12.5,
+          vy: -3.2,
+          r: 0.22,
+          life: 2.2
+        });
+        if (audio) audio.playLaser();
       }
 
       function renderPalette() {
@@ -1604,16 +1699,50 @@
         overlay.querySelector('#sh-levels-btn').addEventListener('click', showMenuOverlay);
       }
 
-      function hurtHero() {
+      function hurtHero(fromHazard) {
         if (state.hurtTimer > 0 || state.starPowerTimer > 0) return;
+        if (fromHazard) {
+          state.hearts -= 1;
+          setPowerState('small');
+          burst(player.x + PLAYER_W * 0.5, player.y + playerH() * 0.5, ['#fb7185', '#fde047'], 12);
+          if (audio) audio.playBonk();
+          updateHud();
+          if (state.hearts <= 0) {
+            showGameOverOverlay();
+          } else {
+            respawnAtStart(true);
+          }
+          return;
+        }
+        // Critter hit: classic power-up downgrade instead of level restart!
+        if (state.powerState === 'fire') {
+          setPowerState('big');
+          state.hurtTimer = 2.2;
+          player.vy = -8.5;
+          burst(player.x + PLAYER_W * 0.5, player.y + playerH() * 0.5, ['#fb923c', '#fef08a'], 10);
+          addPopup(player.x + 0.35, player.y - 0.2, 'POWER DOWN!', '#fdba74');
+          if (audio) audio.playBonk();
+          updateHud();
+          return;
+        }
+        if (state.powerState === 'big') {
+          setPowerState('small');
+          state.hurtTimer = 2.2;
+          player.vy = -8.5;
+          burst(player.x + PLAYER_W * 0.5, player.y + playerH() * 0.5, ['#f87171', '#fde047'], 10);
+          addPopup(player.x + 0.35, player.y - 0.2, 'SHRUNK!', '#fca5a5');
+          if (audio) audio.playBonk();
+          updateHud();
+          return;
+        }
         state.hearts -= 1;
-        burst(player.x + PLAYER_W * 0.5, player.y + PLAYER_H * 0.5, ['#fb7185', '#fde047'], 10);
+        state.hurtTimer = 2.2;
+        player.vy = -8.5;
+        burst(player.x + PLAYER_W * 0.5, player.y + playerH() * 0.5, ['#fb7185', '#fde047'], 10);
         if (audio) audio.playBonk();
         updateHud();
         if (state.hearts <= 0) {
           showGameOverOverlay();
-        } else {
-          respawnAtStart();
         }
       }
 
@@ -1661,12 +1790,28 @@
       function triggerQBlock(c, r) {
         grid[r][c] = T_USED;
         bumpMap[`${c},${r}`] = 1.0;
-        const isStar = Math.random() < 0.2;
-        if (isStar) {
-          state.starPowerTimer = 5.5;
-          state.score += 150;
-          addPopup(c + 0.5, r - 0.5, '⭐ STAR POWER!', '#fde047');
-          burst(c + 0.5, r - 0.2, ['#fde047', '#f472b6', '#38bdf8', '#ffffff'], 14);
+        state.qBlockCount += 1;
+        const roll = Math.random();
+        if (state.qBlockCount === 1 && state.powerState === 'small') {
+          // Guaranteed Super Berry on the first ? block of every level!
+          powerups.push({ kind: 'berry', x: c + 0.14, y: r - 0.9, vx: 2.3, vy: -3.8, w: 0.72, h: 0.72, pop: 0.35 });
+          addPopup(c + 0.5, r - 0.6, 'SUPER BERRY!', '#f87171');
+          burst(c + 0.5, r - 0.2, ['#f87171', '#ffffff', '#fde047'], 10);
+          if (audio) audio.playSparkle();
+        } else if (state.powerState === 'small' && roll < 0.55) {
+          powerups.push({ kind: 'berry', x: c + 0.14, y: r - 0.9, vx: 2.3, vy: -3.8, w: 0.72, h: 0.72, pop: 0.35 });
+          addPopup(c + 0.5, r - 0.6, 'SUPER BERRY!', '#f87171');
+          burst(c + 0.5, r - 0.2, ['#f87171', '#ffffff', '#fde047'], 10);
+          if (audio) audio.playSparkle();
+        } else if (state.powerState === 'big' && roll < 0.65) {
+          powerups.push({ kind: 'flower', x: c + 0.14, y: r - 0.85, vx: 0, vy: 0, w: 0.72, h: 0.72, pop: 0.3 });
+          addPopup(c + 0.5, r - 0.6, 'FIRE FLOWER!', '#fb923c');
+          burst(c + 0.5, r - 0.2, ['#fb923c', '#fde047', '#ffffff'], 10);
+          if (audio) audio.playSparkle();
+        } else if (roll < 0.28) {
+          powerups.push({ kind: 'star', x: c + 0.14, y: r - 0.95, vx: 2.8, vy: -7.5, w: 0.72, h: 0.72, pop: 0.3 });
+          addPopup(c + 0.5, r - 0.6, 'STAR POWER!', '#fde047');
+          burst(c + 0.5, r - 0.2, ['#fde047', '#f472b6', '#38bdf8', '#ffffff'], 12);
           if (audio) audio.playSparkle();
         } else {
           state.runCoins += 1;
@@ -1717,9 +1862,15 @@
         const cols = getCols(grid);
 
         if (state.hurtTimer > 0) state.hurtTimer = Math.max(0, state.hurtTimer - dt);
-        if (state.starPowerTimer > 0) state.starPowerTimer = Math.max(0, state.starPowerTimer - dt);
+        if (state.fireCooldown > 0) state.fireCooldown = Math.max(0, state.fireCooldown - dt);
+        if (state.starPowerTimer > 0) {
+          state.starPowerTimer = Math.max(0, state.starPowerTimer - dt);
+          if (state.starPowerTimer === 0) updateHud();
+        }
         if (state.coyoteTimer > 0) state.coyoteTimer = Math.max(0, state.coyoteTimer - dt);
         if (state.jumpBufferTimer > 0) state.jumpBufferTimer = Math.max(0, state.jumpBufferTimer - dt);
+
+        const pH = playerH();
 
         // Horizontal movement
         const dir = (input.right ? 1 : 0) - (input.left ? 1 : 0);
@@ -1750,7 +1901,7 @@
         player.x = clamp(player.x, 0.1, cols - PLAYER_W - 0.1);
         {
           const top = Math.floor(player.y + 0.08);
-          const bot = Math.floor(player.y + PLAYER_H - 0.08);
+          const bot = Math.floor(player.y + pH - 0.08);
           if (player.vx > 0) {
             const c = Math.floor(player.x + PLAYER_W);
             for (let r = top; r <= bot; r += 1) {
@@ -1780,10 +1931,10 @@
           const left = Math.floor(player.x + 0.08);
           const right = Math.floor(player.x + PLAYER_W - 0.08);
           if (player.vy > 0) {
-            const r = Math.floor(player.y + PLAYER_H);
+            const r = Math.floor(player.y + pH);
             for (let c = left; c <= right; c += 1) {
               if (isSolidTile(tileAt(c, r))) {
-                player.y = r - PLAYER_H - 0.001;
+                player.y = r - pH - 0.001;
                 if (!wasOnGround && player.vy > 6) player.squash = 0.78;
                 player.vy = 0;
                 player.onGround = true;
@@ -1798,7 +1949,17 @@
               if (isSolidTile(t)) {
                 player.y = r + 1 + 0.001;
                 player.vy = 0;
-                if (t === T_QBLOCK) triggerQBlock(c, r);
+                if (t === T_QBLOCK) {
+                  triggerQBlock(c, r);
+                } else if (t === T_BRICK && state.powerState !== 'small' && c >= 0 && c < cols && r >= 0 && r < ROWS) {
+                  grid[r][c] = T_EMPTY;
+                  state.score += 50;
+                  burst(c + 0.5, r + 0.5, ['#b45309', '#f59e0b', '#fef3c7'], 12);
+                  addPopup(c + 0.5, r - 0.2, 'SMASH! +50', '#fdba74');
+                  if (audio) audio.playExplosion();
+                } else if (t === T_BRICK) {
+                  bumpMap[`${c},${r}`] = 0.7;
+                }
                 break;
               }
             }
@@ -1810,7 +1971,7 @@
         const cMin = Math.floor(player.x);
         const cMax = Math.floor(player.x + PLAYER_W);
         const rMin = Math.floor(player.y);
-        const rMax = Math.floor(player.y + PLAYER_H);
+        const rMax = Math.floor(player.y + pH);
         for (let r = rMin; r <= rMax; r += 1) {
           for (let c = cMin; c <= cMax; c += 1) {
             if (r < 0 || r >= ROWS || c < 0 || c >= cols) continue;
@@ -1822,7 +1983,7 @@
               burst(c + 0.5, r + 0.5, ['#fde047', '#ffffff'], 6);
               if (audio) audio.playCoin();
               updateHud();
-            } else if (t === T_SPRING && player.vy >= 0 && player.y + PLAYER_H > r + 0.25) {
+            } else if (t === T_SPRING && player.vy >= 0 && player.y + pH > r + 0.25) {
               player.vy = SPRING_VEL;
               player.onGround = false;
               player.squash = 1.38;
@@ -1830,7 +1991,7 @@
               burst(c + 0.5, r + 0.4, ['#facc15', '#f472b6', '#ffffff'], 8);
               if (audio) audio.playBounce();
             } else if (t === T_LAVA) {
-              hurtHero();
+              hurtHero(true);
               return;
             } else if (t === T_GOAL) {
               burst(c + 0.5, r + 0.2, ['#fde047', '#4ade80', '#38bdf8', '#f472b6', '#ffffff'], 24);
@@ -1840,9 +2001,122 @@
           }
         }
 
+        // Mid-level Checkpoint trigger
+        if (state.checkpoint && !state.checkpoint.reached) {
+          const cp = state.checkpoint;
+          if (Math.abs((player.x + PLAYER_W * 0.5) - (cp.col + 0.5)) < 0.85 && Math.abs((player.y + pH * 0.5) - (cp.row + 0.5)) < 2.2) {
+            cp.reached = true;
+            addPopup(cp.col + 0.5, cp.row - 1.2, 'CHECKPOINT! 🚩', '#4ade80');
+            burst(cp.col + 0.5, cp.row - 0.5, ['#4ade80', '#fde047', '#ffffff'], 16);
+            if (audio) audio.playSparkle();
+          }
+        }
+
+        // Update Power-Ups (Super Berry, Fire Flower, Rainbow Star)
+        for (let i = powerups.length - 1; i >= 0; i -= 1) {
+          const pu = powerups[i];
+          if (pu.pop > 0) pu.pop = Math.max(0, pu.pop - dt);
+          if (pu.kind !== 'flower') {
+            pu.vy = Math.min(18, pu.vy + GRAVITY * 0.85 * dt);
+            pu.x += pu.vx * dt;
+            const leadC = pu.vx > 0 ? Math.floor(pu.x + pu.w) : Math.floor(pu.x);
+            if (leadC < 0 || leadC >= cols || isSolidTile(tileAt(leadC, Math.floor(pu.y + pu.h * 0.5)))) {
+              pu.vx *= -1;
+            }
+            pu.y += pu.vy * dt;
+            const footR = Math.floor(pu.y + pu.h);
+            if (pu.vy > 0 && isSolidTile(tileAt(Math.floor(pu.x + pu.w * 0.5), footR))) {
+              pu.y = footR - pu.h - 0.001;
+              pu.vy = pu.kind === 'star' ? -10.5 : 0;
+            }
+          }
+          if (pu.y > ROWS + 2) {
+            powerups.splice(i, 1);
+            continue;
+          }
+          const touch =
+            player.x < pu.x + pu.w &&
+            player.x + PLAYER_W > pu.x &&
+            player.y < pu.y + pH &&
+            player.y + pH > pu.y;
+          if (touch) {
+            powerups.splice(i, 1);
+            if (pu.kind === 'berry') {
+              if (state.powerState === 'small') setPowerState('big');
+              state.score += 150;
+              player.squash = 1.32;
+              addPopup(player.x + 0.35, player.y - 0.3, 'BIG MODE! 🍄', '#86efac');
+              burst(pu.x + 0.35, pu.y + 0.35, ['#f87171', '#fef08a', '#ffffff'], 16);
+              if (audio) audio.playWin();
+            } else if (pu.kind === 'flower') {
+              setPowerState('fire');
+              state.score += 200;
+              player.squash = 1.32;
+              addPopup(player.x + 0.35, player.y - 0.3, 'FIRE POWER! 🔥', '#fdba74');
+              burst(pu.x + 0.35, pu.y + 0.35, ['#fb923c', '#fde047', '#ffffff'], 18);
+              if (audio) audio.playWin();
+            } else if (pu.kind === 'star') {
+              state.starPowerTimer = 7.0;
+              state.score += 200;
+              addPopup(player.x + 0.35, player.y - 0.3, 'STAR POWER! ⭐', '#fde047');
+              burst(pu.x + 0.35, pu.y + 0.35, ['#fde047', '#f472b6', '#38bdf8', '#ffffff'], 18);
+              if (audio) audio.playWin();
+            }
+            updateHud();
+          }
+        }
+
+        // Update Fireballs
+        for (let i = fireballs.length - 1; i >= 0; i -= 1) {
+          const fb = fireballs[i];
+          fb.life -= dt;
+          if (fb.life <= 0) {
+            fireballs.splice(i, 1);
+            continue;
+          }
+          fb.vy = Math.min(18, fb.vy + 28 * dt);
+          fb.x += fb.vx * dt;
+          fb.y += fb.vy * dt;
+          const fc = Math.floor(fb.x);
+          const fr = Math.floor(fb.y);
+          if (fc < 0 || fc >= cols || fr >= ROWS || isSolidTile(tileAt(fc, Math.floor(fb.y - 0.05))) && fb.vy < 0) {
+            burst(fb.x, fb.y, ['#fb923c', '#fde047'], 5);
+            fireballs.splice(i, 1);
+            continue;
+          }
+          if (fb.vy > 0 && isSolidTile(tileAt(fc, Math.floor(fb.y + fb.r)))) {
+            fb.y = Math.floor(fb.y + fb.r) - fb.r - 0.01;
+            fb.vy = -8.2;
+          }
+          // Check wall hit
+          const sideC = Math.floor(fb.x + Math.sign(fb.vx) * fb.r);
+          if (isSolidTile(tileAt(sideC, Math.floor(fb.y)))) {
+            burst(fb.x, fb.y, ['#fb923c', '#fde047'], 5);
+            fireballs.splice(i, 1);
+            continue;
+          }
+          // Hit critters!
+          let hit = false;
+          for (let j = 0; j < critters.length; j += 1) {
+            const cr = critters[j];
+            if (!cr.alive) continue;
+            if (fb.x > cr.x - 0.1 && fb.x < cr.x + cr.w + 0.1 && fb.y > cr.y - 0.1 && fb.y < cr.y + cr.h + 0.1) {
+              cr.alive = false;
+              cr.squishTimer = 0.5;
+              state.score += 150;
+              addPopup(cr.x + 0.4, cr.y - 0.2, '+150 ZAP! 🔥', '#fdba74');
+              burst(cr.x + 0.4, cr.y + 0.4, ['#fb923c', '#fde047', '#c084fc'], 12);
+              if (audio) audio.playExplosion();
+              hit = true;
+              break;
+            }
+          }
+          if (hit) fireballs.splice(i, 1);
+        }
+
         // Fall off screen
         if (player.y > ROWS + 1.5) {
-          hurtHero();
+          hurtHero(true);
           return;
         }
 
@@ -1868,9 +2142,9 @@
             player.x < cr.x + cr.w &&
             player.x + PLAYER_W > cr.x &&
             player.y < cr.y + cr.h &&
-            player.y + PLAYER_H > cr.y;
+            player.y + pH > cr.y;
           if (overlap) {
-            const stomping = player.vy > 0 && player.y + PLAYER_H - player.vy * dt < cr.y + cr.h * 0.55;
+            const stomping = player.vy > 0 && player.y + pH - player.vy * dt < cr.y + cr.h * 0.55;
             if (stomping || state.starPowerTimer > 0) {
               cr.alive = false;
               cr.squishTimer = 0.7;
@@ -1880,7 +2154,7 @@
               burst(cr.x + 0.4, cr.y + 0.4, ['#c084fc', '#f472b6', '#fde047'], 10);
               if (audio) audio.playBounce();
             } else {
-              hurtHero();
+              hurtHero(false);
               return;
             }
           }
@@ -2238,10 +2512,13 @@
         if (state.hurtTimer > 0 && Math.floor(state.hurtTimer * 14) % 2 === 0) {
           ctx.globalAlpha = 0.42;
         }
+        const pH = playerH();
+        const isBig = state.powerState !== 'small';
+        const isFire = state.powerState === 'fire';
         const cx = (player.x + PLAYER_W * 0.5 - state.camX) * ts;
-        const botY = (player.y + PLAYER_H) * ts;
-        const w = PLAYER_W * ts;
-        const h = PLAYER_H * ts;
+        const botY = (player.y + pH) * ts;
+        const w = (isBig ? PLAYER_W * 1.18 : PLAYER_W) * ts;
+        const h = pH * ts;
 
         ctx.save();
         ctx.translate(cx, botY);
@@ -2252,15 +2529,21 @@
           ctx.strokeStyle = `hsl(${(state.time * 360) % 360}, 95%, 65%)`;
           ctx.lineWidth = 4;
           ctx.beginPath();
-          ctx.arc(0, -h * 0.5, h * 0.68, 0, Math.PI * 2);
+          ctx.arc(0, -h * 0.5, h * 0.62, 0, Math.PI * 2);
+          ctx.stroke();
+        } else if (isFire) {
+          ctx.strokeStyle = 'rgba(251, 146, 60, 0.7)';
+          ctx.lineWidth = 3;
+          ctx.beginPath();
+          ctx.arc(0, -h * 0.5, h * 0.58, 0, Math.PI * 2);
           ctx.stroke();
         }
 
         // Little cape
-        ctx.fillStyle = '#ef4444';
+        ctx.fillStyle = isFire ? '#facc15' : '#ef4444';
         ctx.beginPath();
         ctx.moveTo(-w * 0.15, -h * 0.5);
-        ctx.lineTo(-w * 0.65 - Math.abs(player.vx) * 2, -h * 0.14 + Math.sin(state.time * 12) * 3);
+        ctx.lineTo(-w * 0.68 - Math.abs(player.vx) * 2, -h * 0.14 + Math.sin(state.time * 12) * 3);
         ctx.lineTo(-w * 0.1, -h * 0.2);
         ctx.closePath();
         ctx.fill();
@@ -2269,43 +2552,124 @@
         const swing = player.onGround && Math.abs(player.vx) > 0.3 ? Math.sin(player.runPhase) * w * 0.22 : 0;
         ctx.fillStyle = '#1e293b';
         ctx.beginPath();
-        ctx.ellipse(-w * 0.18 + swing, -h * 0.08, w * 0.22, h * 0.11, 0, 0, Math.PI * 2);
-        ctx.ellipse(w * 0.18 - swing, -h * 0.08, w * 0.22, h * 0.11, 0, 0, Math.PI * 2);
+        ctx.ellipse(-w * 0.18 + swing, -h * 0.08, w * 0.22, h * 0.1, 0, 0, Math.PI * 2);
+        ctx.ellipse(w * 0.18 - swing, -h * 0.08, w * 0.22, h * 0.1, 0, 0, Math.PI * 2);
         ctx.fill();
 
         // Tunic body
-        roundRect(ctx, -w * 0.38, -h * 0.56, w * 0.76, h * 0.44, w * 0.2);
-        ctx.fillStyle = '#2563eb';
+        roundRect(ctx, -w * 0.38, -h * 0.58, w * 0.76, h * 0.46, w * 0.2);
+        ctx.fillStyle = isFire ? '#ea580c' : (isBig ? '#16a34a' : '#2563eb');
         ctx.fill();
 
         // Cheerful head
         ctx.fillStyle = '#fed7aa';
         ctx.beginPath();
-        ctx.arc(0, -h * 0.72, w * 0.42, 0, Math.PI * 2);
+        ctx.arc(0, -h * 0.74, w * 0.42, 0, Math.PI * 2);
         ctx.fill();
 
         // Cute eyes & smile
         ctx.fillStyle = '#0f172a';
         ctx.beginPath();
-        ctx.arc(w * 0.16, -h * 0.73, w * 0.075, 0, Math.PI * 2);
+        ctx.arc(w * 0.16, -h * 0.75, w * 0.075, 0, Math.PI * 2);
         ctx.fill();
         ctx.fillStyle = '#fb7185';
         ctx.beginPath();
-        ctx.arc(w * 0.24, -h * 0.64, w * 0.06, 0, Math.PI * 2);
+        ctx.arc(w * 0.24, -h * 0.66, w * 0.06, 0, Math.PI * 2);
         ctx.fill();
 
-        // Red adventurer helmet with visor shine
-        ctx.fillStyle = '#ef4444';
+        // Adventurer helmet with visor shine
+        ctx.fillStyle = isFire ? '#fef3c7' : '#ef4444';
         ctx.beginPath();
-        ctx.arc(0, -h * 0.78, w * 0.45, Math.PI * 1.05, -0.05);
+        ctx.arc(0, -h * 0.8, w * 0.45, Math.PI * 1.05, -0.05);
         ctx.fill();
-        ctx.fillStyle = '#facc15';
-        ctx.fillRect(-w * 0.18, -h * 0.96, w * 0.45, h * 0.1);
-        ctx.fillStyle = '#dc2626';
-        ctx.fillRect(0, -h * 0.86, w * 0.54, h * 0.09);
+        ctx.fillStyle = isFire ? '#f97316' : '#facc15';
+        ctx.fillRect(-w * 0.18, -h * 0.96, w * 0.45, h * 0.09);
+        ctx.fillStyle = isFire ? '#ea580c' : '#dc2626';
+        ctx.fillRect(0, -h * 0.86, w * 0.54, h * 0.08);
 
         ctx.restore();
         ctx.globalAlpha = 1;
+      }
+
+      function drawPowerups(ts) {
+        powerups.forEach((pu) => {
+          const cx = (pu.x + pu.w * 0.5 - state.camX) * ts;
+          const cy = (pu.y + pu.h * 0.5) * ts;
+          const r = pu.w * ts * 0.48;
+          ctx.save();
+          ctx.translate(cx, cy + Math.sin(state.time * 6) * 2);
+          if (pu.kind === 'berry') {
+            // Super Berry (big red/white spotted mushroom-berry)
+            ctx.fillStyle = '#fef3c7';
+            roundRect(ctx, -r * 0.48, -r * 0.1, r * 0.96, r * 0.95, r * 0.3);
+            ctx.fill();
+            ctx.fillStyle = '#ef4444';
+            ctx.beginPath();
+            ctx.arc(0, 0, r * 0.92, Math.PI, 0);
+            ctx.closePath();
+            ctx.fill();
+            ctx.fillStyle = '#ffffff';
+            ctx.beginPath();
+            ctx.arc(-r * 0.36, -r * 0.34, r * 0.22, 0, Math.PI * 2);
+            ctx.arc(r * 0.34, -r * 0.28, r * 0.2, 0, Math.PI * 2);
+            ctx.fill();
+          } else if (pu.kind === 'flower') {
+            ctx.fillStyle = '#22c55e';
+            ctx.fillRect(-r * 0.12, 0, r * 0.24, r * 0.9);
+            ['#fb923c', '#facc15', '#f43f5e', '#fb923c', '#facc15', '#f43f5e'].forEach((col, idx) => {
+              const a = (idx / 6) * Math.PI * 2 + state.time * 2;
+              ctx.fillStyle = col;
+              ctx.beginPath();
+              ctx.arc(Math.cos(a) * r * 0.45, -r * 0.22 + Math.sin(a) * r * 0.45, r * 0.34, 0, Math.PI * 2);
+              ctx.fill();
+            });
+            ctx.fillStyle = '#ffffff';
+            ctx.beginPath();
+            ctx.arc(0, -r * 0.22, r * 0.28, 0, Math.PI * 2);
+            ctx.fill();
+          } else {
+            ctx.fillStyle = `hsl(${(state.time * 260) % 360}, 95%, 65%)`;
+            ctx.strokeStyle = '#ffffff';
+            ctx.lineWidth = 2;
+            ctx.beginPath();
+            for (let i = 0; i < 10; i += 1) {
+              const rad = i % 2 === 0 ? r * 0.95 : r * 0.42;
+              const ang = (i * Math.PI) / 5 - Math.PI / 2;
+              const sx = Math.cos(ang) * rad;
+              const sy = Math.sin(ang) * rad;
+              if (i === 0) ctx.moveTo(sx, sy);
+              else ctx.lineTo(sx, sy);
+            }
+            ctx.closePath();
+            ctx.fill();
+            ctx.stroke();
+          }
+          ctx.restore();
+        });
+      }
+
+      function drawCheckpoint(ts) {
+        if (!state.checkpoint || state.mode === 'building') return;
+        const cp = state.checkpoint;
+        const x = (cp.col + 0.5 - state.camX) * ts;
+        const baseY = (cp.row + 1) * ts;
+        const topY = baseY - ts * 2.1;
+        ctx.fillStyle = '#475569';
+        ctx.fillRect(x - 3, topY, 6, baseY - topY);
+        ctx.fillStyle = cp.reached ? '#22c55e' : '#f59e0b';
+        ctx.strokeStyle = '#ffffff';
+        ctx.lineWidth = 2;
+        ctx.beginPath();
+        ctx.moveTo(x + 3, topY + 2);
+        ctx.lineTo(x + ts * 0.95, topY + ts * 0.35 + (cp.reached ? Math.sin(state.time * 7) * 3 : 0));
+        ctx.lineTo(x + 3, topY + ts * 0.72);
+        ctx.closePath();
+        ctx.fill();
+        ctx.stroke();
+        ctx.fillStyle = '#fef08a';
+        ctx.beginPath();
+        ctx.arc(x, topY, 6, 0, Math.PI * 2);
+        ctx.fill();
       }
 
       function render() {
@@ -2350,12 +2714,25 @@
         }
 
         if (state.mode !== 'building') {
+          drawCheckpoint(ts);
+          drawPowerups(ts);
           for (let i = 0; i < critters.length; i += 1) {
             const cr = critters[i];
             if (!cr.alive && cr.squishTimer <= 0) continue;
             const cx = (cr.x + cr.w * 0.5 - state.camX) * ts;
             const cy = (cr.y + cr.h * 0.5) * ts;
             drawCritterShape(cx, cy, cr.w * ts * 0.45, cr.alive ? 1 : 0.35, cr.phase);
+          }
+          for (let i = 0; i < fireballs.length; i += 1) {
+            const fb = fireballs[i];
+            ctx.fillStyle = '#fb923c';
+            ctx.beginPath();
+            ctx.arc((fb.x - state.camX) * ts, fb.y * ts, fb.r * ts * 1.25, 0, Math.PI * 2);
+            ctx.fill();
+            ctx.fillStyle = '#fef08a';
+            ctx.beginPath();
+            ctx.arc((fb.x - state.camX) * ts, fb.y * ts, fb.r * ts * 0.7, 0, Math.PI * 2);
+            ctx.fill();
           }
           drawHero(ts);
         }
@@ -2462,10 +2839,19 @@
       const unbindRight = bindHoldBtn(rightBtn, 'right', false);
       const unbindJump = bindHoldBtn(jumpBtn, null, true);
 
+      function onBlastDown(e) {
+        e.preventDefault();
+        if (audio) audio.unlock();
+        shootFireball();
+      }
+      blastBtn.addEventListener('pointerdown', onBlastDown);
+
       function onKeyDown(e) {
         if (e.code === 'ArrowLeft' || e.code === 'KeyA') input.left = true;
         else if (e.code === 'ArrowRight' || e.code === 'KeyD') input.right = true;
-        else if (e.code === 'ArrowUp' || e.code === 'KeyW' || e.code === 'Space') {
+        else if (e.code === 'KeyF' || e.code === 'KeyX' || e.code === 'ShiftLeft' || e.code === 'ShiftRight') {
+          shootFireball();
+        } else if (e.code === 'ArrowUp' || e.code === 'KeyW' || e.code === 'Space') {
           if (state.mode === 'playing') {
             e.preventDefault();
             if (!input.jumpHeld) state.jumpBufferTimer = 0.14;
@@ -2543,6 +2929,7 @@
           unbindLeft();
           unbindRight();
           unbindJump();
+          blastBtn.removeEventListener('pointerdown', onBlastDown);
           canvas.removeEventListener('pointerdown', onCanvasDown);
           canvas.removeEventListener('pointermove', onCanvasMove);
           canvas.removeEventListener('pointerup', onCanvasUp);

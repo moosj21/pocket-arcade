@@ -1024,11 +1024,13 @@
         car.vy += GRAVITY * dt;
 
         // Suspension spring forces on each wheel
-        const suspK = 280;
-        const suspC = 24;
+        const suspK = 92;
+        const suspC = 17;
         let fyTotal = 0;
         let fxTotal = 0;
         let torqueTotal = 0;
+        let slopeSum = 0;
+        let slopeCount = 0;
 
         const solveWheel = (attach, isLeft) => {
           const gY = getGroundY(lv, attach.x);
@@ -1048,7 +1050,11 @@
             const gL = getGroundY(lv, attach.x - 10);
             const gR = getGroundY(lv, attach.x + 10);
             let slope = 0;
-            if (gL !== null && gR !== null) slope = (gR - gL) / 20;
+            if (gL !== null && gR !== null) {
+              slope = (gR - gL) / 20;
+              slopeSum += Math.atan(slope);
+              slopeCount += 1;
+            }
             const nLen = Math.hypot(slope, 1);
             const nx = -slope / nLen;
             const ny = -1 / nLen;
@@ -1057,11 +1063,11 @@
             const leverX = attach.x - car.x;
             const pointVy = car.vy + car.angVel * leverX;
             const compVel = pointVy;
-            const f = Math.max(0, pen * suspK + compVel * suspC);
+            const f = Math.min(2200, Math.max(0, pen * suspK + compVel * suspC));
 
-            fxTotal += nx * f * 0.45;
+            fxTotal += nx * Math.min(f, 900) * 0.22;
             fyTotal += ny * f;
-            torqueTotal += leverX * (ny * f) * 0.00058;
+            torqueTotal += leverX * (ny * f) * 0.0026;
 
             // Hard safety clamp so wheels never clip deeply through terrain
             if (pen > 22 * car.scale) {
@@ -1131,11 +1137,15 @@
         car.vx = Math.max(-340, Math.min(540, car.vx * (grounded ? 0.986 : 0.996)));
         car.vy = Math.max(-850, Math.min(820, car.vy));
 
-        car.angVel += torqueTotal;
-        // Gentle upright stability spring so the car stays joyful to drive
+        car.angVel += torqueTotal * dt;
+        // Gentle upright stability spring (tracks local terrain slope when grounded)
         const normAngle = Math.atan2(Math.sin(car.angle), Math.cos(car.angle));
-        car.angVel += (-normAngle * (grounded ? 6.5 : 1.4)) * dt;
-        car.angVel *= grounded ? 0.90 : 0.95;
+        const targetAngle = grounded && slopeCount > 0
+          ? Math.max(-0.55, Math.min(0.55, slopeSum / slopeCount))
+          : 0;
+        car.angVel += (targetAngle - normAngle) * (grounded ? 9.5 : 1.6) * dt;
+        car.angVel *= grounded ? 0.88 : 0.95;
+        car.angVel = Math.max(-4.5, Math.min(4.5, car.angVel));
 
         car.x += car.vx * dt;
         car.y += car.vy * dt;

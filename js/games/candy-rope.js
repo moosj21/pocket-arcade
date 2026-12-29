@@ -700,6 +700,13 @@
     return Math.hypot(px - (x1 + t * dx), py - (y1 + t * dy));
   }
 
+  // Spiky thorn hazards (Levels 3–30) & tap-to-puff air blowers (select levels)
+  const LEVEL_HAZARDS = {"2": [{"x": 373, "y": 373, "r": 21}], "3": [{"x": 301, "y": 397, "r": 21}], "4": [{"x": 301, "y": 157, "r": 21}], "5": [{"x": 493, "y": 421, "r": 21}], "6": [{"x": 181, "y": 397, "r": 21}], "7": [{"x": 277, "y": 133, "r": 21}, {"x": 493, "y": 133, "r": 21}], "8": [{"x": 349, "y": 181, "r": 21}, {"x": 325, "y": 397, "r": 21}], "9": [{"x": 373, "y": 373, "r": 21}, {"x": 373, "y": 157, "r": 21}], "10": [{"x": 277, "y": 109, "r": 21}, {"x": 133, "y": 229, "r": 21}], "11": [{"x": 301, "y": 421, "r": 21}, {"x": 613, "y": 205, "r": 21}], "12": [{"x": 85, "y": 109, "r": 21}, {"x": 85, "y": 397, "r": 21}], "14": [{"x": 277, "y": 109, "r": 21}, {"x": 181, "y": 349, "r": 21}], "15": [{"x": 205, "y": 157, "r": 21}, {"x": 349, "y": 421, "r": 21}], "16": [{"x": 421, "y": 373, "r": 21}, {"x": 493, "y": 181, "r": 21}], "17": [{"x": 493, "y": 133, "r": 21}, {"x": 565, "y": 349, "r": 21}], "18": [{"x": 133, "y": 229, "r": 21}, {"x": 421, "y": 421, "r": 21}], "19": [{"x": 397, "y": 397, "r": 21}, {"x": 565, "y": 349, "r": 21}], "20": [{"x": 661, "y": 349, "r": 21}, {"x": 589, "y": 157, "r": 21}], "21": [{"x": 157, "y": 325, "r": 21}, {"x": 181, "y": 133, "r": 21}], "22": [{"x": 229, "y": 421, "r": 21}, {"x": 229, "y": 133, "r": 21}], "24": [{"x": 373, "y": 157, "r": 21}, {"x": 301, "y": 349, "r": 21}], "25": [{"x": 469, "y": 373, "r": 21}, {"x": 109, "y": 85, "r": 21}], "26": [{"x": 397, "y": 205, "r": 21}, {"x": 493, "y": 421, "r": 21}], "27": [{"x": 397, "y": 109, "r": 21}, {"x": 589, "y": 349, "r": 21}], "13": [{"x": 85, "y": 141, "r": 21}, {"x": 85, "y": 309, "r": 21}], "23": [{"x": 85, "y": 141, "r": 21}, {"x": 85, "y": 309, "r": 21}], "28": [{"x": 85, "y": 197, "r": 21}, {"x": 281, "y": 85, "r": 21}], "29": [{"x": 85, "y": 197, "r": 21}, {"x": 337, "y": 85, "r": 21}]};
+  const LEVEL_BLOWERS = {"4": [{"x": 115, "y": 245, "dirX": 1, "dirY": 0, "power": 320, "range": 290}], "11": [{"x": 120, "y": 310, "dirX": 1, "dirY": -0.2, "power": 340, "range": 280}], "15": [{"x": 690, "y": 250, "dirX": -1, "dirY": -0.1, "power": 340, "range": 280}], "22": [{"x": 115, "y": 265, "dirX": 1, "dirY": -0.15, "power": 350, "range": 300}], "27": [{"x": 685, "y": 240, "dirX": -1, "dirY": 0, "power": 350, "range": 300}]};
+  LEVELS.forEach((lv, i) => {
+    lv.hazards = LEVEL_HAZARDS[String(i)] || [];
+    lv.blowers = LEVEL_BLOWERS[String(i)] || [];
+  });
   window.Games.candyRope = {
     mount(container, { storage, audio, onStatsChange }) {
       const saved = storage.getSection('candyRope') || { levelStars: {}, totalStars: 0 };
@@ -736,6 +743,8 @@
       let stars = [];
       let pads = [];
       let bubbles = [];
+      let hazards = [];
+      let blowers = [];
       let particles = [];
       let trail = [];
       let toastTimer = 0;
@@ -914,6 +923,23 @@
           phase: i * 1.8
         }));
 
+        hazards = (lv.hazards || []).map((h, i) => ({
+          x: h.x,
+          y: h.y,
+          r: h.r || 22,
+          phase: i * 1.3
+        }));
+
+        blowers = (lv.blowers || []).map((bl) => ({
+          x: bl.x,
+          y: bl.y,
+          dirX: bl.dirX,
+          dirY: bl.dirY,
+          power: bl.power || 340,
+          range: bl.range || 240,
+          puffTimer: 0
+        }));
+
         particles = [];
         trail = [];
         updateHud();
@@ -1070,9 +1096,58 @@
         }
       }
 
+      function triggerBlower(bl) {
+        bl.puffTimer = 0.35;
+        audio.playSwoop();
+        // Visible puff of wind particles
+        for (let i = 0; i < 10; i += 1) {
+          if (particles.length >= MAX_PARTICLES) particles.shift();
+          const spread = (Math.random() - 0.5) * 0.45;
+          const baseAng = Math.atan2(bl.dirY, bl.dirX) + spread;
+          const spd = 220 + Math.random() * 140;
+          particles.push({
+            x: bl.x + bl.dirX * 22,
+            y: bl.y + bl.dirY * 22,
+            vx: Math.cos(baseAng) * spd,
+            vy: Math.sin(baseAng) * spd,
+            life: 0.35 + Math.random() * 0.2,
+            maxLife: 0.55,
+            size: 7 + Math.random() * 5,
+            color: i % 2 === 0 ? '#e0f2fe' : '#7dd3fc',
+            gravity: 0,
+            rot: 0,
+            vr: 0
+          });
+        }
+        // Push candy if in blower cone/range
+        const dx = candy.x - bl.x;
+        const dy = candy.y - bl.y;
+        const d = Math.hypot(dx, dy);
+        if (d < bl.range) {
+          const along = dx * bl.dirX + dy * bl.dirY;
+          if (along > -20) {
+            const strength = (1 - Math.max(0, d / bl.range) * 0.5) * bl.power;
+            let vx = (candy.x - candy.ox) / FIXED_DT;
+            let vy = (candy.y - candy.oy) / FIXED_DT;
+            vx += bl.dirX * strength;
+            vy += bl.dirY * strength;
+            candy.ox = candy.x - vx * FIXED_DT;
+            candy.oy = candy.y - vy * FIXED_DT;
+          }
+        }
+      }
+
       function checkTapCutOrPop(wx, wy) {
         if (state.view !== 'playing' || state.won) return false;
-        // First check bubble tap to pop
+        // First check tap-to-puff air blowers
+        for (let i = 0; i < blowers.length; i += 1) {
+          const bl = blowers[i];
+          if (dist(wx, wy, bl.x, bl.y) <= 34) {
+            triggerBlower(bl);
+            return true;
+          }
+        }
+        // Next check bubble tap to pop
         for (let i = 0; i < bubbles.length; i += 1) {
           const b = bubbles[i];
           if (b.popped) continue;
@@ -1363,6 +1438,30 @@
             audio.playSparkle();
             updateHud();
             spawnParticles(s.x, s.y, 12, ['#fde047', '#facc15', '#ffffff', '#f9a8d4'], 70, 220, 80, 6);
+          }
+        }
+
+        // Update blower puff animations
+        for (let i = 0; i < blowers.length; i += 1) {
+          if (blowers[i].puffTimer > 0) {
+            blowers[i].puffTimer = Math.max(0, blowers[i].puffTimer - dt);
+          }
+        }
+
+        // Spiky thorn hazard collision
+        for (let i = 0; i < hazards.length; i += 1) {
+          const h = hazards[i];
+          if (dist(candy.x, candy.y, h.x, h.y) < candy.r + h.r - 4) {
+            if (candy.inBubble) {
+              candy.inBubble.popped = true;
+              candy.inBubble = null;
+            }
+            audio.playBonk();
+            spawnParticles(candy.x, candy.y, 18, ['#f43f5e', '#c084fc', '#fde047', '#ffffff'], 90, 260, 240, 6);
+            candy.eatenScale = 0;
+            state.resetTimer = 0.65;
+            showToast('Watch the spikes! Try again!', 0.85);
+            return;
           }
         }
 
@@ -1939,6 +2038,106 @@
         });
       }
 
+      function drawHazards() {
+        hazards.forEach((h) => {
+          ctx.save();
+          ctx.translate(h.x, h.y);
+          const rot = state.time * 0.7 + h.phase;
+          ctx.rotate(rot);
+
+          // Soft danger halo
+          ctx.fillStyle = 'rgba(244, 63, 94, 0.18)';
+          ctx.beginPath();
+          ctx.arc(0, 0, h.r + 9, 0, Math.PI * 2);
+          ctx.fill();
+
+          // Sharp cartoon spikes
+          const spikes = 10;
+          ctx.fillStyle = '#be123c';
+          ctx.strokeStyle = '#4c0519';
+          ctx.lineWidth = 2;
+          ctx.beginPath();
+          for (let i = 0; i < spikes * 2; i += 1) {
+            const rad = i % 2 === 0 ? h.r + 6 : h.r * 0.62;
+            const ang = (i / (spikes * 2)) * Math.PI * 2;
+            const sx = Math.cos(ang) * rad;
+            const sy = Math.sin(ang) * rad;
+            if (i === 0) ctx.moveTo(sx, sy);
+            else ctx.lineTo(sx, sy);
+          }
+          ctx.closePath();
+          ctx.fill();
+          ctx.stroke();
+
+          // Glossy purple thorn core
+          const hg = ctx.createRadialGradient(-4, -5, 2, 0, 0, h.r * 0.7);
+          hg.addColorStop(0, '#c084fc');
+          hg.addColorStop(0.55, '#7e22ce');
+          hg.addColorStop(1, '#4c0519');
+          ctx.fillStyle = hg;
+          ctx.beginPath();
+          ctx.arc(0, 0, h.r * 0.68, 0, Math.PI * 2);
+          ctx.fill();
+
+          // Little grumpy eyes (stays upright by counter-rotating)
+          ctx.rotate(-rot);
+          ctx.fillStyle = '#fef08a';
+          ctx.beginPath();
+          ctx.arc(-5, -2, 2.8, 0, Math.PI * 2);
+          ctx.arc(5, -2, 2.8, 0, Math.PI * 2);
+          ctx.fill();
+          ctx.restore();
+        });
+      }
+
+      function drawBlowers() {
+        blowers.forEach((bl) => {
+          const ang = Math.atan2(bl.dirY, bl.dirX);
+          const squish = bl.puffTimer > 0 ? 1 - Math.sin((bl.puffTimer / 0.35) * Math.PI) * 0.25 : 1;
+          ctx.save();
+          ctx.translate(bl.x, bl.y);
+          ctx.rotate(ang);
+
+          // Wind direction hint dashes
+          ctx.strokeStyle = bl.puffTimer > 0 ? 'rgba(224, 242, 254, 0.9)' : 'rgba(186, 230, 253, 0.38)';
+          ctx.lineWidth = bl.puffTimer > 0 ? 4 : 2.5;
+          ctx.lineCap = 'round';
+          for (let d = 1; d <= 3; d += 1) {
+            const ox = 28 + d * 18 + (bl.puffTimer > 0 ? (0.35 - bl.puffTimer) * 90 : 0);
+            ctx.beginPath();
+            ctx.moveTo(ox, -7 + (d % 2) * 5);
+            ctx.lineTo(ox + 10, -7 + (d % 2) * 5);
+            ctx.stroke();
+          }
+
+          ctx.scale(squish, 2 - squish);
+          // Nozzle
+          ctx.fillStyle = '#38bdf8';
+          ctx.strokeStyle = '#0369a1';
+          ctx.lineWidth = 2.5;
+          roundRect(ctx, 8, -9, 18, 18, 5);
+          ctx.fill();
+          ctx.stroke();
+
+          // Cute blue puffer bulb
+          const bg = ctx.createRadialGradient(-6, -6, 3, 0, 0, 22);
+          bg.addColorStop(0, '#bae6fd');
+          bg.addColorStop(0.6, '#0ea5e9');
+          bg.addColorStop(1, '#0369a1');
+          ctx.fillStyle = bg;
+          ctx.beginPath();
+          ctx.arc(-4, 0, 20, 0, Math.PI * 2);
+          ctx.fill();
+          ctx.stroke();
+
+          ctx.fillStyle = 'rgba(255,255,255,0.65)';
+          ctx.beginPath();
+          ctx.ellipse(-10, -8, 6, 3.5, -0.4, 0, Math.PI * 2);
+          ctx.fill();
+          ctx.restore();
+        });
+      }
+
       function drawTrail() {
         if (trail.length < 2) return;
         ctx.save();
@@ -1987,6 +2186,8 @@
 
         drawWorldFrame();
         drawPads();
+        drawBlowers();
+        drawHazards();
         drawStars();
         drawRopes();
         drawCritter();
