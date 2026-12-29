@@ -1,4 +1,4 @@
-const CACHE_NAME = 'pocket-arcade-v7';
+const CACHE_NAME = 'pocket-arcade-v8';
 
 const PRECACHE_ASSETS = [
   './',
@@ -69,6 +69,21 @@ self.addEventListener('fetch', (event) => {
           return response;
         })
         .catch(() => caches.match('./index.html'))
+    );
+    return;
+  }
+
+  if (/\.(css|js|json)$/i.test(url.pathname)) {
+    event.respondWith(
+      fetch(request)
+        .then((response) => {
+          if (response && response.ok && response.type === 'basic') {
+            const copy = response.clone();
+            caches.open(CACHE_NAME).then((cache) => cache.put(request, copy));
+          }
+          return response;
+        })
+        .catch(() => caches.match(request))
     );
     return;
   }
