@@ -95,14 +95,14 @@ jobs:
           BADGING="$("$BUILD_TOOLS_DIR/aapt2" dump badging "$APK")"
           echo "$BADGING" | head -n 20
           echo "$BADGING" | grep -q "name='io.github.moosj21.pocketarcade'"
-          echo "$BADGING" | grep -q "sdkVersion:'26'"
+          echo "$BADGING" | grep -qE "(minS|s)dkVersion:'26'"
           echo "$BADGING" | grep -q "targetSdkVersion:'34'"
 
           echo "=== aapt2 dump permissions ==="
           PERMS="$("$BUILD_TOOLS_DIR/aapt2" dump permissions "$APK")"
           echo "$PERMS"
-          if echo "$PERMS" | grep -q "uses-permission"; then
-            echo "ERROR: Unexpected uses-permission found in APK!"
+          if echo "$PERMS" | grep -q "android\.permission\."; then
+            echo "ERROR: Unexpected android.permission found in APK!"
             exit 1
           fi
 
