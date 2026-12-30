@@ -33,7 +33,7 @@ jobs:
       - name: Set up Gradle 8.7
         uses: gradle/actions/setup-gradle@v4
         with:
-          gradle-version: "8.7"
+          gradle-version: "8.13"
 
       - name: Prepare release signing keystore
         shell: bash
@@ -96,8 +96,8 @@ jobs:
           BADGING="$("$BUILD_TOOLS_DIR/aapt2" dump badging "$APK")"
           echo "$BADGING" | head -n 20
           echo "$BADGING" | grep -q "name='io.github.moosj21.pocketarcade'"
-          echo "$BADGING" | grep -qE "(minS|s)dkVersion:'26'"
-          echo "$BADGING" | grep -q "targetSdkVersion:'34'"
+          echo "$BADGING" | grep -qE "(minS|s)dkVersion:'25'"
+          echo "$BADGING" | grep -q "targetSdkVersion:'36'"
           echo "$BADGING" | grep -q "application-label:'Moos Arcade'"
 
           echo "=== aapt2 dump permissions ==="
