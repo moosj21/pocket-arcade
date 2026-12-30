@@ -11,6 +11,7 @@ on:
       - "manifest.json"
       - "js/**"
       - "icons/**"
+      - "pinecone-valley/**"
       - "android/**"
       - ".github/workflows/build-apk.yml"
 
@@ -75,13 +76,13 @@ jobs:
       - name: Stage APK artifact
         run: |
           mkdir -p dist
-          cp android/app/build/outputs/apk/release/app-release.apk dist/pocket-arcade-fire-tablet.apk
-          ls -lh dist/pocket-arcade-fire-tablet.apk
+          cp android/app/build/outputs/apk/release/app-release.apk dist/moos-arcade-fire-tablet.apk
+          ls -lh dist/moos-arcade-fire-tablet.apk
 
       - name: Verify APK signature, permissions, SDK levels, and bundled games
         shell: bash
         run: |
-          APK="dist/pocket-arcade-fire-tablet.apk"
+          APK="dist/moos-arcade-fire-tablet.apk"
           BUILD_TOOLS_DIR="$(ls -d "$ANDROID_HOME"/build-tools/* | sort -V | tail -n 1)"
           echo "Using build-tools: $BUILD_TOOLS_DIR"
 
@@ -97,6 +98,7 @@ jobs:
           echo "$BADGING" | grep -q "name='io.github.moosj21.pocketarcade'"
           echo "$BADGING" | grep -qE "(minS|s)dkVersion:'26'"
           echo "$BADGING" | grep -q "targetSdkVersion:'34'"
+          echo "$BADGING" | grep -q "application-label:'Moos Arcade'"
 
           echo "=== aapt2 dump permissions ==="
           PERMS="$("$BUILD_TOOLS_DIR/aapt2" dump permissions "$APK")"
@@ -117,11 +119,13 @@ jobs:
             echo "ERROR: Expected 21 game scripts, found $GAME_COUNT"
             exit 1
           fi
+          echo "$ASSETS" | grep -q "assets/www/pinecone-valley/index.html"
+          echo "$ASSETS" | grep -q "assets/www/pinecone-valley/js/app.js"
 
       - name: Upload Fire Tablet APK
         uses: actions/upload-artifact@v4
         with:
-          name: pocket-arcade-fire-tablet-apk
-          path: dist/pocket-arcade-fire-tablet.apk
+          name: moos-arcade-fire-tablet-apk
+          path: dist/moos-arcade-fire-tablet.apk
           if-no-files-found: error
           retention-days: 90

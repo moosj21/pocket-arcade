@@ -1,0 +1,119 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+  <meta name="apple-mobile-web-app-title" content="Pinecone Valley" />
+  <meta name="mobile-web-app-capable" content="yes" />
+  <meta name="theme-color" content="#2f855a" />
+  <title>Pinecone Valley</title>
+  <link rel="manifest" href="./manifest.json" />
+  <link rel="apple-touch-icon" href="./icons/apple-touch-icon.png" />
+  <link rel="stylesheet" href="./styles.css" />
+</head>
+<body>
+  <!-- Cozy Title Screen -->
+  <section id="title-screen" class="pv-title-screen" aria-label="Pinecone Valley Title Screen">
+    <div class="pv-title-stars" aria-hidden="true"></div>
+    <div class="pv-title-hills" aria-hidden="true">
+      <div class="pv-hill pv-hill-back"></div>
+      <div class="pv-hill pv-hill-mid"></div>
+      <div class="pv-hill pv-hill-front"></div>
+    </div>
+
+    <div class="pv-title-topbar">
+      <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;">
+        <a id="btn-back-arcade" href="../index.html" class="pv-badge hidden" style="text-decoration:none;cursor:pointer;">← Moos Arcade</a>
+        <span id="offline-badge" class="pv-badge">Offline Ready ✓</span>
+        <span id="title-gamepad" class="pv-badge pv-gamepad-pill hidden">🎮 Controller</span>
+      </div>
+      <button id="title-sound-btn" type="button" class="pv-icon-btn" aria-label="Toggle Sound">🔊</button>
+    </div>
+
+    <main class="pv-title-content">
+      <div class="pv-logo-wrap">
+        <div class="pv-logo-icon" aria-hidden="true">🌲⛺</div>
+        <h1>Pinecone Valley</h1>
+        <p class="pv-tagline">Sneak snacks, fish the lake &amp; build your cozy cabin yard!</p>
+      </div>
+
+      <div id="slot-grid" class="pv-slot-grid" aria-label="Save Slots"></div>
+    </main>
+  </section>
+
+  <!-- Active Game Shell -->
+  <section id="game-screen" class="pv-game-screen hidden" aria-label="Pinecone Valley Game">
+    <canvas id="game-canvas" class="pv-canvas"></canvas>
+
+    <!-- In-Game HUD -->
+    <div class="pv-hud" id="game-hud">
+      <div class="pv-hud-left">
+        <div id="hud-zone" class="pv-pill pv-zone-pill">🏡 Cabin Yard</div>
+        <div id="hud-clock" class="pv-pill">☀️ Day 1 • 10:00</div>
+        <div id="hud-coins" class="pv-pill pv-coin-pill">🪙 35</div>
+        <div id="hud-boost" class="pv-pill pv-boost-pill hidden">⚡ 10s</div>
+        <div id="hud-gamepad" class="pv-pill pv-gamepad-pill hidden">🎮 Controller</div>
+      </div>
+
+      <div class="pv-hud-right">
+        <button id="hud-disguise-pill" type="button" class="pv-pill pv-disguise-pill" title="Disguises">🧢 Camper</button>
+        <div class="pv-hud-icons">
+          <button id="btn-guide" type="button" class="pv-icon-btn" title="How to Play" aria-label="How to Play">❓</button>
+          <button id="btn-options" type="button" class="pv-icon-btn" title="Options" aria-label="Options">⚙️</button>
+          <button id="btn-bag" type="button" class="pv-icon-btn" title="Backpack" aria-label="Backpack">🎒</button>
+          <button id="btn-build" type="button" class="pv-icon-btn" title="Build Mode" aria-label="Build Mode">🔨</button>
+          <button id="btn-disguise" type="button" class="pv-icon-btn" title="Disguises" aria-label="Disguises">🎭</button>
+          <button id="btn-journal" type="button" class="pv-icon-btn" title="Critter Journal" aria-label="Critter Journal">📖</button>
+          <button id="btn-home" type="button" class="pv-icon-btn" title="Warp Home to Cabin" aria-label="Warp Home">🏠</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- Collapsible Next Goal Banner -->
+    <div id="goal-banner" class="pv-goal-banner hidden">
+      <button id="goal-toggle" type="button" class="pv-goal-main">
+        <span id="goal-emoji" class="pv-goal-emoji">🦉</span>
+        <span id="goal-text" class="pv-goal-text">Next: Say hi to Maple Owl</span>
+      </button>
+      <button id="goal-hide" type="button" class="pv-goal-close" aria-label="Hide goal banner">✕</button>
+      <div id="goal-hint" class="pv-goal-hint hidden"></div>
+    </div>
+
+    <!-- Big Right-Thumb Contextual Action Button -->
+    <button id="action-btn" type="button" class="pv-action-btn hidden" aria-label="Action">
+      <span id="action-icon" class="pv-action-icon">💬</span>
+      <span id="action-label" class="pv-action-label">TALK</span>
+    </button>
+
+    <!-- Bottom Build Mode Toolbar -->
+    <div id="build-bar" class="pv-build-bar hidden" role="toolbar" aria-label="Build Mode Toolbar">
+      <div id="build-items" class="pv-build-items"></div>
+      <div class="pv-build-controls">
+        <button id="build-erase" type="button" class="pv-btn small danger">🧹 Erase</button>
+        <button id="build-craft" type="button" class="pv-btn small accent">🔨 Craft More</button>
+        <button id="build-done" type="button" class="pv-btn small primary">✓ Done</button>
+      </div>
+    </div>
+
+    <!-- Toast Notification -->
+    <div id="toast" class="pv-toast hidden" role="status" aria-live="polite"></div>
+  </section>
+
+  <!-- Shared Modal Overlay -->
+  <div id="modal-overlay" class="pv-overlay hidden" role="dialog" aria-modal="true"></div>
+
+  <script src="./js/storage.js"></script>
+  <script src="./js/audio.js"></script>
+  <script src="./js/world/data.js"></script>
+  <script src="./js/world/zones.js"></script>
+  <script src="./js/systems/sneak.js"></script>
+  <script src="./js/systems/fishing.js"></script>
+  <script src="./js/systems/builder.js"></script>
+  <script src="./js/gamepad.js"></script>
+  <script src="./js/engine.js"></script>
+  <script src="./js/ui.js"></script>
+  <script src="./js/app.js"></script>
+</body>
+</html>

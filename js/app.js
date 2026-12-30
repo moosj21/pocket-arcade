@@ -160,9 +160,11 @@
     if (window.location.hostname === 'appassets.androidplatform.net') {
       offlineBadge.classList.add('ready');
       offlineLabel.textContent = 'Offline Ready ✓';
-      // Hide external web banners inside the offline APK (no internet / no external links).
+      // Route the featured Pinecone Valley banner to the local bundled copy inside the APK.
       document.querySelectorAll('.featured-banner').forEach((el) => {
-        el.style.display = 'none';
+        el.setAttribute('href', './pinecone-valley/index.html?from=arcade');
+        el.removeAttribute('target');
+        el.removeAttribute('rel');
       });
       return;
     }
