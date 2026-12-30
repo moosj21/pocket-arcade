@@ -113,8 +113,8 @@ jobs:
           echo "$ASSETS" | grep -q "assets/www/styles.css"
           GAME_COUNT="$(echo "$ASSETS" | grep -c "assets/www/js/games/.*\.js" || true)"
           echo "Bundled game scripts: $GAME_COUNT"
-          if [ "$GAME_COUNT" -ne 15 ]; then
-            echo "ERROR: Expected 15 game scripts, found $GAME_COUNT"
+          if [ "$GAME_COUNT" -ne 21 ]; then
+            echo "ERROR: Expected 21 game scripts, found $GAME_COUNT"
             exit 1
           fi
 
