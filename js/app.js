@@ -15,6 +15,48 @@
 
   let activeGame = null;
   let activeCategory = 'all';
+  let gamepadBadge = null;
+
+  function ensureGamepadBadge() {
+    if (gamepadBadge) return gamepadBadge;
+    const actions = document.querySelector('.header-actions');
+    if (!actions) return null;
+    const existing = document.getElementById('gamepad-badge');
+    if (existing) {
+      gamepadBadge = existing;
+      return gamepadBadge;
+    }
+    const badge = document.createElement('div');
+    badge.id = 'gamepad-badge';
+    badge.className = 'gamepad-badge hidden';
+    badge.title = 'Bluetooth controller connected';
+    badge.textContent = '🎮 Controller';
+    if (offlineBadge && offlineBadge.parentNode === actions) {
+      actions.insertBefore(badge, offlineBadge.nextSibling);
+    } else {
+      actions.appendChild(badge);
+    }
+    gamepadBadge = badge;
+    return gamepadBadge;
+  }
+
+  function syncGamepadBadge(connected) {
+    const badge = ensureGamepadBadge();
+    if (badge) badge.classList.toggle('hidden', !connected);
+  }
+
+  function cycleCategory(dir) {
+    if (!catTabs.length) return;
+    let idx = catTabs.findIndex((t) => t.getAttribute('data-category') === activeCategory);
+    if (idx === -1) idx = 0;
+    const nextIdx = (idx + (dir < 0 ? -1 : 1) + catTabs.length) % catTabs.length;
+    const targetTab = catTabs[nextIdx];
+    activeCategory = targetTab.getAttribute('data-category') || 'all';
+    catTabs.forEach((t) => t.classList.toggle('active', t === targetTab));
+    window.ArcadeAudio.unlock();
+    window.ArcadeAudio.playClick();
+    renderCards();
+  }
 
   function getCatalog() {
     return Array.isArray(window.ARCADE_CATALOG) ? window.ARCADE_CATALOG : [];
@@ -90,6 +132,10 @@
       audio: window.ArcadeAudio,
       onStatsChange: refreshStats
     });
+
+    if (window.ArcadeGamepad && typeof window.ArcadeGamepad.setHubMode === 'function') {
+      window.ArcadeGamepad.setHubMode(false, gameId);
+    }
   }
 
   function returnToHub() {
@@ -102,6 +148,10 @@
     gameView.classList.add('hidden');
     hubView.classList.remove('hidden');
     refreshStats();
+
+    if (window.ArcadeGamepad && typeof window.ArcadeGamepad.setHubMode === 'function') {
+      window.ArcadeGamepad.setHubMode(true, null);
+    }
   }
 
   function initServiceWorker() {
@@ -172,4 +222,26 @@
   renderCards();
   refreshSoundButtons();
   initServiceWorker();
+
+  if (window.ArcadeGamepad) {
+    ensureGamepadBadge();
+    if (typeof window.ArcadeGamepad.setHandlers === 'function') {
+      window.ArcadeGamepad.setHandlers({
+        onLaunch: launchGame,
+        onBackToHub: returnToHub,
+        onCycleCategory: cycleCategory
+      });
+    }
+    if (typeof window.ArcadeGamepad.onConnectionChange === 'function') {
+      window.ArcadeGamepad.onConnectionChange((connected) => {
+        syncGamepadBadge(connected);
+      });
+    }
+    syncGamepadBadge(
+      typeof window.ArcadeGamepad.isConnected === 'function' && window.ArcadeGamepad.isConnected()
+    );
+    if (typeof window.ArcadeGamepad.setHubMode === 'function') {
+      window.ArcadeGamepad.setHubMode(true, null);
+    }
+  }
 })();

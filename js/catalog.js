@@ -159,7 +159,7 @@
       badge: 'Ages 4–7 • Creative',
       badgeClass: 'badge-piggy',
       cardClass: 'card-piggy',
-      desc: 'Color castles, dinos & unicorns with rainbow brushes & 18 stickers!',
+      desc: 'Color 14 crisp pages with Tap-to-Fill bucket, rainbow brushes & 24 stickers!',
       formatStats(storage) {
         const s = storage.getSection('castleStudio') || {};
         return `🎨 ${s.artworks || 0} masterpieces saved`;
@@ -431,6 +431,93 @@
         <rect x="210" y="34" width="76" height="106" rx="16" fill="#4ade80" stroke="#fff" stroke-width="3"/>
         <text x="248" y="94" text-anchor="middle" font-size="38">🚀</text>
       </svg>`
+    },
+
+    // --- Puzzle, Merge, Sort & Party Additions ---
+    {
+      id: 'fruitMerge',
+      title: 'Fruit Drop Merge',
+      category: 'little',
+      badge: 'Ages 4–9 • Merge',
+      badgeClass: 'badge-piggy',
+      cardClass: 'card-piggy',
+      desc: 'Drop smiling fruits & merge them all the way up to a giant Watermelon!',
+      formatStats(storage) {
+        const s = storage.getSection('fruitMerge') || {};
+        return `🏆 Best: ${s.bestScore || 0} • ✨ ${s.merges || 0} merges`;
+      },
+      svg: `<svg viewBox="0 0 320 180" class="card-svg"><defs><linearGradient id="bgFruit" x1="0" y1="0" x2="0" y2="1"><stop offset="0%" stop-color="#7dd3fc"/><stop offset="65%" stop-color="#fef3c7"/><stop offset="100%" stop-color="#fde68a"/></linearGradient></defs><rect width="320" height="180" fill="url(#bgFruit)"/><rect x="74" y="26" width="172" height="140" rx="14" fill="#fffbeb" stroke="#b45309" stroke-width="7"/><line x1="82" y1="54" x2="238" y2="54" stroke="#f97316" stroke-width="2.5" stroke-dasharray="6 6" opacity="0.55"/><line x1="160" y1="36" x2="160" y2="92" stroke="#92400e" stroke-width="2" stroke-dasharray="5 5" opacity="0.4"/><circle cx="160" cy="32" r="15" fill="#f43f5e" stroke="#9f1239" stroke-width="2.5"/><circle cx="156" cy="30" r="2.2" fill="#1e1b4b"/><circle cx="164" cy="30" r="2.2" fill="#1e1b4b"/><path d="M156 36 Q160 40 164 36" stroke="#1e1b4b" stroke-width="2" fill="none" stroke-linecap="round"/><circle cx="124" cy="126" r="34" fill="#16a34a" stroke="#14532d" stroke-width="3"/><path d="M106 98 Q116 126 106 154" stroke="#052e16" stroke-width="5" fill="none" opacity="0.45"/><path d="M124 92 Q132 126 124 160" stroke="#052e16" stroke-width="5" fill="none" opacity="0.45"/><path d="M142 98 Q150 126 142 154" stroke="#052e16" stroke-width="5" fill="none" opacity="0.45"/><circle cx="114" cy="122" r="4" fill="#1e1b4b"/><circle cx="134" cy="122" r="4" fill="#1e1b4b"/><path d="M114 134 Q124 144 134 134" stroke="#1e1b4b" stroke-width="3" fill="none" stroke-linecap="round"/><circle cx="196" cy="134" r="26" fill="#facc15" stroke="#a16207" stroke-width="3"/><polygon points="186,109 196,90 206,109" fill="#16a34a"/><circle cx="188" cy="132" r="3.2" fill="#1e1b4b"/><circle cx="204" cy="132" r="3.2" fill="#1e1b4b"/><path d="M189 140 Q196 147 203 140" stroke="#1e1b4b" stroke-width="2.5" fill="none" stroke-linecap="round"/><circle cx="176" cy="94" r="20" fill="#f97316" stroke="#c2410c" stroke-width="2.5"/><circle cx="170" cy="92" r="2.5" fill="#1e1b4b"/><circle cx="182" cy="92" r="2.5" fill="#1e1b4b"/><path d="M171 99 Q176 104 181 99" stroke="#1e1b4b" stroke-width="2" fill="none" stroke-linecap="round"/></svg>`
+    },
+    {
+      id: 'waterSort',
+      title: 'Potion Sort',
+      category: 'little',
+      badge: 'Ages 5–9 • 30 Levels',
+      badgeClass: 'badge-unicorn',
+      cardClass: 'card-unicorn',
+      desc: 'Pour shimmering magic potions across 30 guaranteed-solvable levels!',
+      formatStats(storage) {
+        const s = storage.getSection('waterSort') || {};
+        const done = Array.isArray(s.completedLevels) ? s.completedLevels.length : 0;
+        return `🧪 ${done} / 30 levels cleared`;
+      },
+      svg: `<svg viewBox="0 0 320 180" class="card-svg"><defs><linearGradient id="bgPot" x1="0" y1="0" x2="0" y2="1"><stop offset="0%" stop-color="#1e1b4b"/><stop offset="60%" stop-color="#4c1d95"/><stop offset="100%" stop-color="#1e293b"/></linearGradient></defs><rect width="320" height="180" fill="url(#bgPot)"/><circle cx="46" cy="36" r="3" fill="#fde047"/><circle cx="274" cy="28" r="2.5" fill="#fde047"/><circle cx="242" cy="58" r="2" fill="#bae6fd"/><rect x="36" y="146" width="248" height="12" rx="6" fill="#92400e" stroke="#451a03" stroke-width="2"/><rect x="64" y="58" width="42" height="86" rx="20" fill="rgba(255,255,255,0.14)" stroke="#e2e8f0" stroke-width="3"/><rect x="68" y="114" width="34" height="26" rx="10" fill="#38bdf8"/><rect x="68" y="92" width="34" height="24" fill="#f43f5e"/><rect x="68" y="72" width="34" height="22" fill="#facc15"/><rect x="70" y="52" width="30" height="8" rx="4" fill="#f1f5f9"/><rect x="139" y="58" width="42" height="86" rx="20" fill="rgba(255,255,255,0.14)" stroke="#fde047" stroke-width="3.5"/><rect x="143" y="114" width="34" height="26" rx="10" fill="#a855f7"/><rect x="143" y="92" width="34" height="24" fill="#a855f7"/><rect x="143" y="72" width="34" height="22" fill="#a855f7"/><rect x="145" y="52" width="30" height="8" rx="4" fill="#f1f5f9"/><rect x="147" y="40" width="26" height="14" rx="4" fill="#d97706" stroke="#78350f" stroke-width="2"/><rect x="214" y="58" width="42" height="86" rx="20" fill="rgba(255,255,255,0.14)" stroke="#e2e8f0" stroke-width="3"/><rect x="218" y="114" width="34" height="26" rx="10" fill="#4ade80"/><rect x="218" y="92" width="34" height="24" fill="#38bdf8"/><rect x="220" y="52" width="30" height="8" rx="4" fill="#f1f5f9"/><text x="152" y="32" font-size="18">✨</text></svg>`
+    },
+    {
+      id: 'blockStack',
+      title: 'Block Stack',
+      category: 'arcade',
+      badge: 'Ages 6–9 • Classic',
+      badgeClass: 'badge-blocky',
+      cardClass: 'card-blocky',
+      desc: 'Stack neon candy blocks, hold pieces & clear big combos in Chill or Classic!',
+      formatStats(storage) {
+        const s = storage.getSection('blockStack') || {};
+        return `🏆 Best: ${s.bestScore || 0} • 📏 ${s.bestLines || 0} lines`;
+      },
+      svg: `<svg viewBox="0 0 320 180" class="card-svg"><defs><linearGradient id="bgBlk" x1="0" y1="0" x2="1" y2="1"><stop offset="0%" stop-color="#090d24"/><stop offset="55%" stop-color="#1e1b4b"/><stop offset="100%" stop-color="#3b0764"/></linearGradient></defs><rect width="320" height="180" fill="url(#bgBlk)"/><rect x="94" y="12" width="132" height="156" rx="10" fill="rgba(15,23,42,0.88)" stroke="#38bdf8" stroke-width="3.5"/><g stroke="rgba(255,255,255,0.35)" stroke-width="1.5"><rect x="102" y="138" width="24" height="24" rx="5" fill="#22d3ee"/><rect x="128" y="138" width="24" height="24" rx="5" fill="#22d3ee"/><rect x="154" y="138" width="24" height="24" rx="5" fill="#fb7185"/><rect x="180" y="138" width="24" height="24" rx="5" fill="#fb7185"/><rect x="102" y="112" width="24" height="24" rx="5" fill="#facc15"/><rect x="128" y="112" width="24" height="24" rx="5" fill="#facc15"/><rect x="180" y="112" width="24" height="24" rx="5" fill="#4ade80"/><rect x="154" y="86" width="24" height="24" rx="5" fill="#fb923c"/><rect x="180" y="86" width="24" height="24" rx="5" fill="#4ade80"/><rect x="128" y="42" width="24" height="24" rx="5" fill="#c084fc"/><rect x="102" y="68" width="24" height="24" rx="5" fill="#c084fc"/><rect x="128" y="68" width="24" height="24" rx="5" fill="#c084fc"/><rect x="154" y="68" width="24" height="24" rx="5" fill="#c084fc"/></g><rect x="240" y="26" width="54" height="54" rx="10" fill="rgba(15,23,42,0.75)" stroke="#c084fc" stroke-width="2.5"/><text x="267" y="42" text-anchor="middle" font-size="10" font-weight="900" fill="#e9d5ff">NEXT</text><rect x="251" y="48" width="14" height="14" rx="3" fill="#facc15"/><rect x="267" y="48" width="14" height="14" rx="3" fill="#facc15"/><rect x="251" y="63" width="14" height="14" rx="3" fill="#facc15"/><rect x="267" y="63" width="14" height="14" rx="3" fill="#facc15"/></svg>`
+    },
+    {
+      id: 'neonHockey',
+      title: 'Neon Air Hockey',
+      category: 'arcade',
+      badge: 'Ages 5–9 • 1P & 2P',
+      badgeClass: 'badge-unicorn',
+      cardClass: 'card-unicorn',
+      desc: 'Glowing cyber air hockey with Dash Hits! Battle 3 AI tiers or 2P same-screen.',
+      formatStats(storage) {
+        const s = storage.getSection('neonHockey') || {};
+        return `🏆 ${s.wins || 0} wins • 🔥 ${s.bestStreak || 0} streak`;
+      },
+      svg: `<svg viewBox="0 0 320 180" class="card-svg"><defs><linearGradient id="nhBg" x1="0" y1="0" x2="1" y2="0"><stop offset="0%" stop-color="#082f49"/><stop offset="50%" stop-color="#0b1120"/><stop offset="100%" stop-color="#4c0519"/></linearGradient></defs><rect width="320" height="180" fill="url(#nhBg)"/><rect x="18" y="18" width="284" height="144" rx="26" fill="none" stroke="#22d3ee" stroke-width="5"/><line x1="160" y1="18" x2="160" y2="162" stroke="rgba(255,255,255,0.35)" stroke-width="3" stroke-dasharray="8 6"/><circle cx="160" cy="90" r="30" fill="none" stroke="#facc15" stroke-width="3.5"/><path d="M18 62 A28 28 0 0 1 18 118" fill="rgba(34,211,238,0.28)" stroke="#67e8f9" stroke-width="3"/><path d="M302 62 A28 28 0 0 0 302 118" fill="rgba(251,113,133,0.28)" stroke="#fda4af" stroke-width="3"/><line x1="104" y1="108" x2="168" y2="78" stroke="rgba(250,204,21,0.45)" stroke-width="14" stroke-linecap="round"/><circle cx="174" cy="75" r="11" fill="#fef08a" stroke="#f59e0b" stroke-width="3"/><circle cx="86" cy="104" r="21" fill="#06b6d4" stroke="#cffafe" stroke-width="3.5"/><circle cx="86" cy="104" r="10" fill="#0e7490"/><circle cx="238" cy="84" r="21" fill="#f43f5e" stroke="#fecdd3" stroke-width="3.5"/><circle cx="238" cy="84" r="10" fill="#9f1239"/></svg>`
+    },
+    {
+      id: 'miniRally',
+      title: 'Mini Rally',
+      category: 'action',
+      badge: 'Ages 6–9 • 6 Tracks',
+      badgeClass: 'badge-blocky',
+      cardClass: 'card-blocky',
+      desc: 'Drift 6 colorful spline tracks, hit boost pads & fire Nitro past 3 AI rivals!',
+      formatStats(storage) {
+        const s = storage.getSection('miniRally') || {};
+        return `🏆 ${s.wins || 0} wins • 🏁 ${s.races || 0} races`;
+      },
+      svg: `<svg viewBox="0 0 320 180" class="card-svg"><rect width="320" height="180" fill="#4ade80"/><ellipse cx="160" cy="92" rx="126" ry="64" fill="none" stroke="#ef4444" stroke-width="38"/><ellipse cx="160" cy="92" rx="126" ry="64" fill="none" stroke="#ffffff" stroke-width="38" stroke-dasharray="18 18"/><ellipse cx="160" cy="92" rx="126" ry="64" fill="none" stroke="#334155" stroke-width="30"/><ellipse cx="160" cy="92" rx="126" ry="64" fill="none" stroke="#fef08a" stroke-width="2.5" stroke-dasharray="12 12"/><g transform="translate(128,154) rotate(-8)"><polygon points="-18,-6 -34,-2 -18,5" fill="#38bdf8"/><rect x="-16" y="-10" width="34" height="20" rx="7" fill="#22d3ee" stroke="#0f172a" stroke-width="2.5"/><rect x="-14" y="-3" width="30" height="6" fill="#cffafe"/><circle cx="-2" cy="0" r="5" fill="#fde047"/></g><g transform="translate(228,136) rotate(-26)"><rect x="-15" y="-9" width="32" height="18" rx="6" fill="#f43f5e" stroke="#0f172a" stroke-width="2.5"/><rect x="-13" y="-2.5" width="28" height="5" fill="#fecdd3"/><circle cx="-2" cy="0" r="4.5" fill="#fff"/></g><circle cx="160" cy="92" r="16" fill="#22c55e"/><circle cx="124" cy="82" r="12" fill="#15803d"/><circle cx="196" cy="98" r="14" fill="#16a34a"/></svg>`
+    },
+    {
+      id: 'critterBop',
+      title: 'Critter Bop',
+      category: 'little',
+      badge: 'Ages 3–7 • 3×3 Bop',
+      badgeClass: 'badge-piggy',
+      cardClass: 'card-piggy',
+      desc: 'Bop silly gophers & golden bunnies in 45s rounds — dodge the sleepy bees!',
+      formatStats(storage) {
+        const s = storage.getSection('critterBop') || {};
+        return `🏆 Best: ${s.bestScore || 0} • 🔨 ${s.totalBops || 0} bops`;
+      },
+      svg: `<svg viewBox="0 0 320 180" class="card-svg"><defs><linearGradient id="cbSky" x1="0" y1="0" x2="0" y2="1"><stop offset="0%" stop-color="#38bdf8"/><stop offset="100%" stop-color="#bae6fd"/></linearGradient></defs><rect width="320" height="180" fill="url(#cbSky)"/><circle cx="274" cy="34" r="20" fill="#fde047"/><rect y="76" width="320" height="104" fill="#22c55e"/><path d="M0 80 Q90 54 180 78 T320 72 L320 112 L0 112 Z" fill="#4ade80"/><ellipse cx="96" cy="142" rx="44" ry="16" fill="#451a03"/><ellipse cx="224" cy="142" rx="44" ry="16" fill="#451a03"/><circle cx="78" cy="96" r="9" fill="#92400e"/><circle cx="114" cy="96" r="9" fill="#92400e"/><path d="M70 142 L72 104 A24 24 0 0 1 120 104 L122 142 Z" fill="#b45309" stroke="#451a03" stroke-width="3"/><ellipse cx="96" cy="118" rx="14" ry="10" fill="#fef3c7"/><circle cx="87" cy="104" r="4" fill="#1e1b4b"/><circle cx="105" cy="104" r="4" fill="#1e1b4b"/><ellipse cx="96" cy="113" rx="5" ry="3.5" fill="#ec4899"/><rect x="91" y="120" width="5" height="6" fill="#fff"/><rect x="96" y="120" width="5" height="6" fill="#fff"/><ellipse cx="212" cy="78" rx="8" ry="22" fill="#fde047" stroke="#a16207" stroke-width="2.5" transform="rotate(-12 212 78)"/><ellipse cx="236" cy="78" rx="8" ry="22" fill="#fde047" stroke="#a16207" stroke-width="2.5" transform="rotate(12 236 78)"/><path d="M199 142 L201 106 A23 23 0 0 1 247 106 L249 142 Z" fill="#facc15" stroke="#854d0e" stroke-width="3"/><circle cx="215" cy="106" r="4" fill="#1e1b4b"/><circle cx="233" cy="106" r="4" fill="#1e1b4b"/><ellipse cx="224" cy="115" rx="4.5" ry="3" fill="#fb7185"/><text x="148" y="62" font-size="22">✨</text></svg>`
     }
   ];
 })();

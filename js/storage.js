@@ -80,6 +80,35 @@
       stars: 0,
       streak: 0
     },
+    fruitMerge: {
+      bestScore: 0,
+      bestTier: 0,
+      merges: 0
+    },
+    waterSort: {
+      completedLevels: [],
+      bestStars: 0
+    },
+    blockStack: {
+      bestScore: 0,
+      bestLines: 0,
+      mode: 'chill'
+    },
+    neonHockey: {
+      wins: 0,
+      bestStreak: 0,
+      mode: 'chill'
+    },
+    miniRally: {
+      bestPlaces: {},
+      wins: 0,
+      races: 0
+    },
+    critterBop: {
+      bestScore: 0,
+      bestCombo: 0,
+      totalBops: 0
+    },
     entitlements: {
       starterPack: true
     }

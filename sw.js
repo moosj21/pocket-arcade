@@ -1,4 +1,4 @@
-const CACHE_NAME = 'pocket-arcade-v8';
+const CACHE_NAME = 'pocket-arcade-v9';
 
 const PRECACHE_ASSETS = [
   './',
@@ -7,6 +7,7 @@ const PRECACHE_ASSETS = [
   './manifest.json',
   './js/storage.js',
   './js/audio.js',
+  './js/gamepad.js',
   './js/catalog.js',
   './js/app.js',
   './js/games/puddle-piggy.js',
@@ -24,6 +25,12 @@ const PRECACHE_ASSETS = [
   './js/games/star-blaster.js',
   './js/games/super-hopper.js',
   './js/games/brain-boost.js',
+  './js/games/fruit-merge.js',
+  './js/games/water-sort.js',
+  './js/games/block-stack.js',
+  './js/games/neon-hockey.js',
+  './js/games/mini-rally.js',
+  './js/games/critter-bop.js',
   './icons/icon-192.png',
   './icons/icon-512.png',
   './icons/apple-touch-icon.png'
